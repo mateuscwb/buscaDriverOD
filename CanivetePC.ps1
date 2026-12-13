@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Canivete Suíço Windows - toolkit interativo para técnicos de TI.
+    Canivete Suíço Odistinto - toolkit interativo para técnicos de TI.
 
 .DESCRIPTION
     Instalação de programas (perfis Básico e Desenvolvedor), PowerShell 7,
@@ -15,9 +15,13 @@
 #>
 
 [CmdletBinding()]
-param()
+param(
+    [switch]$SoFuncoes,       # só carrega as funções (usado pela janela do Canivete Suíço Odistinto)
+    [string]$Menu,            # abre direto um menu (ex.: Menu-Repair) e fecha ao voltar
+    [switch]$SemPreparacao    # não mexe em energia/relógio (a janela já cuidou disso)
+)
 
-$Script:Version = '1.2.0'
+$Script:Version = '2.0.0'
 $Script:UrlInstalar = 'https://raw.githubusercontent.com/mateuscwb/buscaDriverOD/main/instalar.ps1'
 
 # =====================================================================
@@ -42,11 +46,14 @@ function Test-IsAdmin {
     return ([Security.Principal.WindowsPrincipal]$id).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
-if (-not (Test-IsAdmin)) {
+if (-not $SoFuncoes -and -not (Test-IsAdmin)) {
     if ($PSCommandPath) {
         Write-Host 'Solicitando permissão de Administrador...' -ForegroundColor Yellow
         $psExe = (Get-Process -Id $PID).Path
-        Start-Process -FilePath $psExe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`"" -Verb RunAs
+        $extras = ''
+        if ($Menu) { $extras += " -Menu $Menu" }
+        if ($SemPreparacao) { $extras += ' -SemPreparacao' }
+        Start-Process -FilePath $psExe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`"$extras" -Verb RunAs
         exit
     }
     Write-Host 'Este script precisa ser executado como Administrador.' -ForegroundColor Red
@@ -61,7 +68,7 @@ $ErrorActionPreference = 'Continue'
 $ProgressPreference    = 'SilentlyContinue'   # deixa Invoke-WebRequest muito mais rápido no PS 5.1
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
 try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force -ErrorAction SilentlyContinue } catch {}
-try { $Host.UI.RawUI.WindowTitle = "Canivete Suíço Windows v$Script:Version" } catch {}
+if (-not $SoFuncoes) { try { $Host.UI.RawUI.WindowTitle = "Canivete Suíço Odistinto v$Script:Version" } catch {} }
 
 $Script:RootDir     = Join-Path $env:ProgramData 'CanivetePC'
 $Script:DownloadDir = Join-Path $Script:RootDir 'Downloads'
@@ -70,7 +77,7 @@ foreach ($d in @($Script:RootDir, $Script:DownloadDir, $Script:LogDir)) {
     if (-not (Test-Path $d)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
 }
 $Script:LogFile = Join-Path $Script:LogDir ("canivete_{0:yyyyMMdd_HHmmss}.log" -f (Get-Date))
-try { Start-Transcript -Path $Script:LogFile -Append | Out-Null } catch {}
+if (-not $SoFuncoes) { try { Start-Transcript -Path $Script:LogFile -Append | Out-Null } catch {} }
 
 $Script:RebootNeeded  = $false
 $Script:WingetPath    = $null
@@ -166,7 +173,7 @@ function Show-Header {
     $ver = if ($i.DisplayVer) { " $($i.DisplayVer)" } else { '' }
     Write-Host ''
     Write-Host '  ==================================================================' -ForegroundColor DarkCyan
-    Write-Host "              CANIVETE SUÍÇO WINDOWS   v$Script:Version" -ForegroundColor White
+    Write-Host "              CANIVETE SUÍÇO ODISTINTO   v$Script:Version" -ForegroundColor White
     Write-Host '  ==================================================================' -ForegroundColor DarkCyan
     Write-Host ("  PC: {0}    Usuário: {1}" -f $env:COMPUTERNAME, $env:USERNAME) -ForegroundColor Gray
     Write-Host ("  {0}{1} (build {2}.{3}) {4}" -f $i.OS, $ver, $i.Build, $i.UBR, $i.Arch) -ForegroundColor Gray
@@ -3279,7 +3286,7 @@ $devHtml
 <h2>Rede</h2>
 $(New-HtmlGrid $netRows)
 <div class="sign"><div>Técnico responsável</div><div>Cliente</div></div>
-<div class="foot">Gerado por Canivete Suíço Windows v$Script:Version</div>
+<div class="foot">Gerado por Canivete Suíço Odistinto v$Script:Version</div>
 </div></body></html>
 "@
     $safeOrdem = ($ordem -replace '[^\w-]', '')
@@ -3594,10 +3601,33 @@ function Menu-Install {
 # =====================================================================
 #  MENU PRINCIPAL
 # =====================================================================
+if ($SoFuncoes) { return }
+
 Write-Host '  Carregando informações do sistema...' -ForegroundColor DarkGray
 Get-SystemInfo
 $Script:HasInternet = Test-Internet
-Invoke-Preparation
+if (-not $SemPreparacao) { Invoke-Preparation }
+
+# Aberto pela janela com um menu específico: mostra só ele e fecha ao voltar.
+if ($Menu) {
+    $permitidos = @('Menu-Install', 'Menu-Activation', 'Install-PowerShell7', 'Menu-Languages', 'Menu-Updates', 'Menu-Drivers',
+                    'Menu-Security', 'Menu-Repair', 'Menu-Events', 'Menu-Hardware', 'Menu-Printers', 'Menu-Network',
+                    'Menu-Computer', 'Menu-Backup', 'Menu-Preparation')
+    try {
+        if ($permitidos -contains $Menu) {
+            & $Menu
+            if ($Menu -eq 'Install-PowerShell7') { Wait-Key }
+        } else {
+            Write-Fail "Menu desconhecido: $Menu"; Wait-Key
+        }
+    } catch {
+        Write-Fail "Erro inesperado: $($_.Exception.Message)"; Wait-Key
+    } finally {
+        if (-not $SemPreparacao) { Restore-WorkMode }
+        try { Stop-Transcript | Out-Null } catch {}
+    }
+    return
+}
 
 try {
 while ($true) {

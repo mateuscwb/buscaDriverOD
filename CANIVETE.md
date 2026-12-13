@@ -1,6 +1,6 @@
-# Canivete Suíço Windows
+# Canivete Suíço Odistinto: módulos
 
-Toolkit interativo em PowerShell para técnicos: instala programas, atualiza, repara e diagnostica o Windows.
+Toolkit em PowerShell para técnicos: instala programas, atualiza, repara e diagnostica o Windows. A janela (`CaniveteOD.ps1`) reúne tudo; este arquivo descreve os módulos do `CanivetePC.ps1`, que também rodam em modo console.
 
 ## Como usar
 
@@ -13,8 +13,8 @@ irm https://raw.githubusercontent.com/mateuscwb/buscaDriverOD/main/instalar.ps1 
 Ou pela pasta (pendrive, por exemplo):
 
 1. Copie a pasta do projeto para o PC (o `CanivetePC.ps1` precisa ficar junto do `BuscaDriverOD.ps1` e da pasta `lib`).
-2. Dê **duplo clique em `Canivete.cmd`** e aceite o UAC.
-3. Navegue pelos menus digitando o número da opção. `0` volta ou sai.
+2. Dê **duplo clique em `Canivete.cmd`** (janela) ou em `CaniveteConsole.cmd` (console) e aceite o UAC.
+3. No console, navegue pelos menus digitando o número da opção. `0` volta ou sai.
 
 Se preferir abrir manualmente, use o PowerShell **como Administrador**:
 
@@ -26,7 +26,7 @@ Os logs e downloads ficam em `C:\ProgramData\CanivetePC\`. Os relatórios (event
 
 ## Preparação automática do ambiente
 
-Ao abrir, antes do menu, o script prepara o PC para não interromper o trabalho:
+Ao abrir (na janela ou no console), o canivete prepara o PC para não interromper o trabalho:
 
 | O que faz | Por quê |
 |---|---|

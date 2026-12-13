@@ -1,9 +1,10 @@
-# Canivete Suíço Windows + BuscaDriverOD
+# Canivete Suíço Odistinto
 
-Kit de ferramentas para técnicos de Windows, em PowerShell, sem instalar nada:
+Kit de ferramentas para técnicos de Windows, em PowerShell, sem instalar nada. Visual e identidade da [Odistinto](https://odistinto.com.br).
 
-- **Canivete Suíço** (`CanivetePC.ps1`): menu de console para instalar programas, atualizar, reparar, diagnosticar, fazer backup antes de formatar, configurar impressoras, rede e domínio. Os menus estão descritos em [CANIVETE.md](CANIVETE.md).
-- **BuscaDriverOD** (`BuscaDriverOD.ps1`): janela que identifica o hardware do PC e mostra, para cada driver e para a BIOS, se a versão é a mais atual. Abre pelo menu do canivete ou sozinha. É o que o restante deste README descreve.
+- **Janela do Canivete** (`CaniveteOD.ps1`): menu lateral com todos os módulos, painel do PC e a **análise de desempenho**, que dá uma nota ao sistema, mostra em gráficos como está hoje e como fica depois das melhorias, aplica o que você marcar e permite desfazer.
+- **Módulos do canivete** (`CanivetePC.ps1`): instalar programas, atualizar, reparar, diagnosticar, segurança, backup antes de formatar, impressoras, rede e domínio. Os que ainda não têm tela própria abrem numa janela de console. Descritos em [CANIVETE.md](CANIVETE.md).
+- **BuscaDriverOD** (`BuscaDriverOD.ps1`): mostra, para cada driver e para a BIOS, se a versão é a mais atual. Abre pela janela do canivete ou sozinho. É o que o restante deste README descreve.
 
 ## Uso rápido (sem baixar nada)
 
@@ -13,24 +14,36 @@ Abra o **PowerShell** no Windows e cole:
 irm https://raw.githubusercontent.com/mateuscwb/buscaDriverOD/main/instalar.ps1 | iex
 ```
 
-Ele pede permissão de administrador, baixa a versão mais recente para `%LOCALAPPDATA%\BuscaDriverOD\app` e abre o **menu do Canivete Suíço**. A opção **6** abre o BuscaDriverOD.
+Ele pede permissão de administrador, baixa a versão mais recente para `%LOCALAPPDATA%\BuscaDriverOD\app` e abre a **janela do Canivete Suíço Odistinto**.
 
-Para abrir direto a janela de drivers e BIOS:
+Outros modos (rode a primeira parte antes do mesmo comando):
 
-```powershell
-$env:BUSCADRIVER_MODO='drivers'; irm https://raw.githubusercontent.com/mateuscwb/buscaDriverOD/main/instalar.ps1 | iex
-```
+| Antes do comando | O que abre |
+|---|---|
+| `$env:BUSCADRIVER_MODO='drivers';` | Direto a janela de drivers e BIOS |
+| `$env:BUSCADRIVER_MODO='console';` | O canivete em modo console (menus numerados) |
+| `$env:BUSCADRIVER_RELATORIO='1';` | Só o relatório HTML de drivers |
 
-Para só gerar o relatório HTML de drivers:
+## Análise e desempenho
 
-```powershell
-$env:BUSCADRIVER_RELATORIO='1'; irm https://raw.githubusercontent.com/mateuscwb/buscaDriverOD/main/instalar.ps1 | iex
-```
+Mede o PC de verdade e propõe ajustes:
+
+| O que mede | De onde vem |
+|---|---|
+| Tempo para ligar | Evento 100 do próprio Windows (Diagnostics-Performance) |
+| Memória em uso | Agora, pelo Windows; quanto cada programa de inicialização ocupa |
+| Programas na inicialização | Registro (usuário e todos) e pastas Inicializar |
+| Espaço livre e o que dá para limpar | Temporários de todos os usuários, cache do Windows Update e lixeira |
+| Serviços sem uso, efeitos visuais e apps de fábrica | Lista conservadora (Fax, telemetria, Xbox, Candy Crush etc.) |
+
+A nota vai de 0 a 100 e junta esses itens. O "depois" é uma **estimativa**: memória e espaço vêm de medidas reais; o tempo de inicialização usa uma média por programa, porque o Windows não informa o custo de cada um.
+
+Ao aplicar, ele cria um ponto de restauração (opcional) e guarda o que mudou em `C:\ProgramData\CanivetePC\melhorias.json`. **Desfazer** devolve inicialização, serviços e efeitos visuais. Limpeza e apps removidos não voltam (os apps podem ser reinstalados pela Microsoft Store).
 
 ## Como usar (pasta local)
 
 1. Copie a pasta para o PC com Windows 10 ou 11.
-2. Dê dois cliques em **`Canivete.cmd`** para o menu completo, ou em **`Iniciar.bat`** para abrir direto a janela de drivers. Os dois pedem permissão de administrador.
+2. Dê dois cliques em **`Canivete.cmd`** para a janela do canivete, em **`CaniveteConsole.cmd`** para o modo console ou em **`Iniciar.bat`** para abrir direto a janela de drivers. Todos pedem permissão de administrador.
 3. A verificação começa sozinha. A consulta ao Windows Update pode levar de 1 a 3 minutos.
 
 Só quer o relatório? Rode **`Relatorio.bat`**: ele grava um HTML na Área de Trabalho e abre no navegador.
@@ -93,7 +106,10 @@ Os catálogos baixados ficam em cache por 24 h em `%LOCALAPPDATA%\BuscaDriverOD\
 
 ## Código
 
-- `CanivetePC.ps1` e `Canivete.cmd`: Canivete Suíço (menu de console).
+- `CaniveteOD.ps1` e `Canivete.cmd`: janela do Canivete Suíço Odistinto (WPF).
+- `lib/Analise.ps1`: análise do sistema, nota, projeção e melhorias com desfazer.
+- `CanivetePC.ps1` e `CaniveteConsole.cmd`: módulos do canivete (console; a janela usa as mesmas funções).
+- `fontes/`: Space Grotesk, JetBrains Mono e Jersey 25 (licença SIL OFL, arquivos `OFL-*.txt`).
 - `instalar.ps1`: entrada do comando `irm | iex`.
 - `BuscaDriverOD.ps1`: janela (WPF) e relatório HTML.
 - `lib/Nucleo.ps1`: inventário, Windows Update e status.

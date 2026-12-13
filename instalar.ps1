@@ -1,12 +1,13 @@
-# Canivete Suíço + BuscaDriverOD - entrada rápida.
+# Canivete Suíço Odistinto - entrada rápida.
 #
 # Uso (PowerShell no Windows):
 #   irm https://raw.githubusercontent.com/mateuscwb/buscaDriverOD/main/instalar.ps1 | iex
 #
 # Baixa a versão mais recente do GitHub para %LOCALAPPDATA%\BuscaDriverOD\app,
-# pede permissão de administrador e abre o menu do Canivete Suíço.
+# pede permissão de administrador e abre a janela do Canivete Suíço Odistinto.
 # Antes do comando, para mudar o que abre:
 #   $env:BUSCADRIVER_MODO = 'drivers'    abre direto a janela de drivers e BIOS (BuscaDriverOD)
+#   $env:BUSCADRIVER_MODO = 'console'    abre o canivete no modo console (menus numerados)
 #   $env:BUSCADRIVER_RELATORIO = '1'     só gera o relatório HTML de drivers
 
 & {
@@ -17,6 +18,7 @@
     $urlZip      = "https://github.com/$repositorio/archive/refs/heads/$ramo.zip"
     $relatorio   = $env:BUSCADRIVER_RELATORIO -eq '1'
     $soDrivers   = $env:BUSCADRIVER_MODO -eq 'drivers'
+    $console     = $env:BUSCADRIVER_MODO -eq 'console'
 
     if ($env:OS -ne 'Windows_NT') { Write-Host 'Este programa roda só no Windows.' -ForegroundColor Red; return }
 
@@ -27,6 +29,7 @@
         $prefixo = ''
         if ($relatorio) { $prefixo += "`$env:BUSCADRIVER_RELATORIO='1'; " }
         if ($soDrivers) { $prefixo += "`$env:BUSCADRIVER_MODO='drivers'; " }
+        if ($console)   { $prefixo += "`$env:BUSCADRIVER_MODO='console'; " }
         $comando = "$prefixo[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; irm '$urlEntrada' | iex"
         try {
             Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', $comando)
@@ -64,15 +67,19 @@
     # 3) Abre no Windows PowerShell 5.1.
     $buscaDriver = Join-Path $destino 'BuscaDriverOD.ps1'
     $canivete    = Join-Path $destino 'CanivetePC.ps1'
+    $janela      = Join-Path $destino 'CaniveteOD.ps1'
     if ($relatorio) {
         Write-Host 'Gerando o relatório de drivers (pode levar alguns minutos)...' -ForegroundColor Cyan
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $buscaDriver -SemInterface
-    } elseif ($soDrivers -or -not (Test-Path $canivete)) {
+    } elseif ($soDrivers -or -not (Test-Path $janela)) {
         # A janela WPF precisa de modo STA.
         Write-Host 'Abrindo o BuscaDriverOD...' -ForegroundColor Green
         Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-File', "`"$buscaDriver`"")
-    } else {
-        # O canivete é de console: roda nesta mesma janela.
+    } elseif ($console) {
+        # Modo console: roda nesta mesma janela.
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $canivete
+    } else {
+        Write-Host 'Abrindo o Canivete Suíço Odistinto...' -ForegroundColor Green
+        Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-File', "`"$janela`"")
     }
 }
