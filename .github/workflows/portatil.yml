@@ -1,0 +1,63 @@
+# Gera o zip da versão portátil e publica como Release do GitHub.
+# Roda ao criar uma tag v* (ex.: git tag v2.0.0 && git push origin v2.0.0) ou pelo botão "Run workflow".
+# O site aponta para releases/latest/download/CaniveteOD-portatil.zip, que sempre serve a última versão.
+name: Versão portátil
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descobrir a versão
+        id: versao
+        run: |
+          v=$(grep -oP "VersaoApp = '\K[0-9.]+" CaniveteOD.ps1 | head -1)
+          echo "versao=$v" >> "$GITHUB_OUTPUT"
+          echo "tag=${GITHUB_REF_NAME/#refs\/heads\//}" >> "$GITHUB_OUTPUT"
+
+      - name: Montar o zip
+        run: |
+          d=pacote/CaniveteOD
+          mkdir -p "$d"
+          cp -r CaniveteOD.ps1 CanivetePC.ps1 BuscaDriverOD.ps1 lib fontes \
+                Canivete.cmd CaniveteConsole.cmd Iniciar.bat Relatorio.bat \
+                README.md CANIVETE.md "$d/"
+          printf '%s\r\n' \
+            'Canivete Suiço Odistinto - versão portátil ${{ steps.versao.outputs.versao }}' \
+            '' \
+            'Para abrir: dois cliques em Canivete.cmd e aceite o pedido de administrador.' \
+            'Modo console (menus numerados): CaniveteConsole.cmd' \
+            'Só drivers e BIOS: Iniciar.bat     Só o relatório de drivers: Relatorio.bat' \
+            '' \
+            'Funciona direto do pendrive, no Windows 10 e 11. Não instala nada.' \
+            'Se o Windows avisar "O Windows protegeu o computador": Mais informações > Executar assim mesmo.' \
+            '' \
+            'https://odistinto.com.br/canivete' > "$d/LEIA-ME.txt"
+          (cd pacote && zip -qr -X ../CaniveteOD-portatil.zip CaniveteOD)
+          sha256sum CaniveteOD-portatil.zip | cut -d' ' -f1 > sha256.txt
+          ls -l CaniveteOD-portatil.zip; cat sha256.txt
+
+      - name: Publicar a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then tag="v${{ steps.versao.outputs.versao }}"; fi
+          notas="Versão portátil do Canivete Suíço Odistinto. Baixe o CaniveteOD-portatil.zip, extraia e dê dois cliques em Canivete.cmd.
+
+          SHA-256 do zip: \`$(cat sha256.txt)\`"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" CaniveteOD-portatil.zip --clobber
+            gh release edit "$tag" --notes "$notas" --latest
+          else
+            gh release create "$tag" CaniveteOD-portatil.zip --title "Canivete Suíço Odistinto $tag" --notes "$notas" --latest --target "$GITHUB_SHA"
+          fi
