@@ -1,6 +1,9 @@
-# BuscaDriverOD
+# Canivete Suíço Windows + BuscaDriverOD
 
-Programa para Windows que identifica o hardware do PC e mostra, para cada driver, se ele está na versão mais atual.
+Kit de ferramentas para técnicos de Windows, em PowerShell, sem instalar nada:
+
+- **Canivete Suíço** (`CanivetePC.ps1`): menu de console para instalar programas, atualizar, reparar, diagnosticar, fazer backup antes de formatar, configurar impressoras, rede e domínio. Os menus estão descritos em [CANIVETE.md](CANIVETE.md).
+- **BuscaDriverOD** (`BuscaDriverOD.ps1`): janela que identifica o hardware do PC e mostra, para cada driver e para a BIOS, se a versão é a mais atual. Abre pelo menu do canivete ou sozinha. É o que o restante deste README descreve.
 
 ## Uso rápido (sem baixar nada)
 
@@ -10,7 +13,15 @@ Abra o **PowerShell** no Windows e cole:
 irm https://raw.githubusercontent.com/mateuscwb/buscaDriverOD/main/instalar.ps1 | iex
 ```
 
-Ele pede permissão de administrador, baixa a versão mais recente para `%LOCALAPPDATA%\BuscaDriverOD\app` e abre a janela. Para só gerar o relatório HTML:
+Ele pede permissão de administrador, baixa a versão mais recente para `%LOCALAPPDATA%\BuscaDriverOD\app` e abre o **menu do Canivete Suíço**. A opção **6** abre o BuscaDriverOD.
+
+Para abrir direto a janela de drivers e BIOS:
+
+```powershell
+$env:BUSCADRIVER_MODO='drivers'; irm https://raw.githubusercontent.com/mateuscwb/buscaDriverOD/main/instalar.ps1 | iex
+```
+
+Para só gerar o relatório HTML de drivers:
 
 ```powershell
 $env:BUSCADRIVER_RELATORIO='1'; irm https://raw.githubusercontent.com/mateuscwb/buscaDriverOD/main/instalar.ps1 | iex
@@ -19,7 +30,7 @@ $env:BUSCADRIVER_RELATORIO='1'; irm https://raw.githubusercontent.com/mateuscwb/
 ## Como usar (pasta local)
 
 1. Copie a pasta para o PC com Windows 10 ou 11.
-2. Dê dois cliques em **`Iniciar.bat`** (ele pede permissão de administrador e abre a janela).
+2. Dê dois cliques em **`Canivete.cmd`** para o menu completo, ou em **`Iniciar.bat`** para abrir direto a janela de drivers. Os dois pedem permissão de administrador.
 3. A verificação começa sozinha. A consulta ao Windows Update pode levar de 1 a 3 minutos.
 
 Só quer o relatório? Rode **`Relatorio.bat`**: ele grava um HTML na Área de Trabalho e abre no navegador.
@@ -82,6 +93,8 @@ Os catálogos baixados ficam em cache por 24 h em `%LOCALAPPDATA%\BuscaDriverOD\
 
 ## Código
 
+- `CanivetePC.ps1` e `Canivete.cmd`: Canivete Suíço (menu de console).
+- `instalar.ps1`: entrada do comando `irm | iex`.
 - `BuscaDriverOD.ps1`: janela (WPF) e relatório HTML.
 - `lib/Nucleo.ps1`: inventário, Windows Update e status.
 - `lib/Fontes.ps1`: conectores dos fabricantes, comparação de versões e leitura de BIOS em páginas.

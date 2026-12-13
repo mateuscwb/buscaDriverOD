@@ -1,11 +1,13 @@
-# BuscaDriverOD - entrada rápida.
+# Canivete Suíço + BuscaDriverOD - entrada rápida.
 #
 # Uso (PowerShell no Windows):
 #   irm https://raw.githubusercontent.com/mateuscwb/buscaDriverOD/main/instalar.ps1 | iex
 #
-# Baixa a versão mais recente do programa do GitHub para %LOCALAPPDATA%\BuscaDriverOD\app,
-# pede permissão de administrador (necessária para instalar drivers) e abre a janela.
-# Para só gerar o relatório HTML, antes do comando rode:  $env:BUSCADRIVER_RELATORIO = '1'
+# Baixa a versão mais recente do GitHub para %LOCALAPPDATA%\BuscaDriverOD\app,
+# pede permissão de administrador e abre o menu do Canivete Suíço.
+# Antes do comando, para mudar o que abre:
+#   $env:BUSCADRIVER_MODO = 'drivers'    abre direto a janela de drivers e BIOS (BuscaDriverOD)
+#   $env:BUSCADRIVER_RELATORIO = '1'     só gera o relatório HTML de drivers
 
 & {
     $ErrorActionPreference = 'Stop'
@@ -14,18 +16,25 @@
     $urlEntrada  = "https://raw.githubusercontent.com/$repositorio/$ramo/instalar.ps1"
     $urlZip      = "https://github.com/$repositorio/archive/refs/heads/$ramo.zip"
     $relatorio   = $env:BUSCADRIVER_RELATORIO -eq '1'
+    $soDrivers   = $env:BUSCADRIVER_MODO -eq 'drivers'
 
-    if ($env:OS -ne 'Windows_NT') { Write-Host 'O BuscaDriverOD roda só no Windows.' -ForegroundColor Red; return }
+    if ($env:OS -ne 'Windows_NT') { Write-Host 'Este programa roda só no Windows.' -ForegroundColor Red; return }
 
-    # 1) Administrador: se não for, reabre o mesmo comando elevado.
+    # 1) Administrador: se não for, reabre o mesmo comando elevado (mantendo o modo escolhido).
     $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
     if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
         Write-Host 'Pedindo permissão de administrador...' -ForegroundColor Cyan
-        $prefixo = if ($relatorio) { "`$env:BUSCADRIVER_RELATORIO='1'; " } else { '' }
+        $prefixo = ''
+        if ($relatorio) { $prefixo += "`$env:BUSCADRIVER_RELATORIO='1'; " }
+        if ($soDrivers) { $prefixo += "`$env:BUSCADRIVER_MODO='drivers'; " }
         $comando = "$prefixo[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; irm '$urlEntrada' | iex"
         try {
             Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', $comando)
         } catch {
+            if (-not ($relatorio -or $soDrivers)) {
+                Write-Host 'O Canivete Suíço precisa de administrador. Rode de novo e aceite o pedido de permissão.' -ForegroundColor Red
+                return
+            }
             Write-Host 'Permissão negada. Rodando sem administrador (dá para verificar, mas não para instalar drivers).' -ForegroundColor Yellow
             $principal = $null
         }
@@ -39,26 +48,31 @@
     $zip     = Join-Path $env:TEMP "BuscaDriverOD-$([guid]::NewGuid().ToString('N')).zip"
     $temp    = Join-Path $env:TEMP "BuscaDriverOD-$([guid]::NewGuid().ToString('N'))"
 
-    Write-Host 'Baixando o BuscaDriverOD...' -ForegroundColor Cyan
+    Write-Host 'Baixando a versão mais recente...' -ForegroundColor Cyan
     $ProgressPreference = 'SilentlyContinue'
     Invoke-WebRequest -Uri $urlZip -OutFile $zip -UseBasicParsing
     Expand-Archive -Path $zip -DestinationPath $temp -Force
     $pastaProjeto = Get-ChildItem -Path $temp -Directory | Select-Object -First 1
     if (-not $pastaProjeto -or -not (Test-Path (Join-Path $pastaProjeto.FullName 'BuscaDriverOD.ps1'))) {
-        throw 'O pacote baixado não tem o BuscaDriverOD.ps1.'
+        throw 'O pacote baixado está incompleto.'
     }
     if (Test-Path $destino) { Remove-Item -Path $destino -Recurse -Force }
     New-Item -ItemType Directory -Path $base -Force | Out-Null
     Move-Item -Path $pastaProjeto.FullName -Destination $destino
     Remove-Item -Path $zip, $temp -Recurse -Force -ErrorAction SilentlyContinue
 
-    # 3) Abre no Windows PowerShell 5.1 em modo STA (necessário para a janela WPF).
-    $script = Join-Path $destino 'BuscaDriverOD.ps1'
+    # 3) Abre no Windows PowerShell 5.1.
+    $buscaDriver = Join-Path $destino 'BuscaDriverOD.ps1'
+    $canivete    = Join-Path $destino 'CanivetePC.ps1'
     if ($relatorio) {
-        Write-Host 'Gerando o relatório (pode levar alguns minutos)...' -ForegroundColor Cyan
-        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script -SemInterface
-    } else {
+        Write-Host 'Gerando o relatório de drivers (pode levar alguns minutos)...' -ForegroundColor Cyan
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $buscaDriver -SemInterface
+    } elseif ($soDrivers -or -not (Test-Path $canivete)) {
+        # A janela WPF precisa de modo STA.
         Write-Host 'Abrindo o BuscaDriverOD...' -ForegroundColor Green
-        Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-File', "`"$script`"")
+        Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-File', "`"$buscaDriver`"")
+    } else {
+        # O canivete é de console: roda nesta mesma janela.
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $canivete
     }
 }
