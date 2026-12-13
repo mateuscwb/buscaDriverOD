@@ -32,7 +32,7 @@ jobs:
                 Canivete.cmd CaniveteConsole.cmd Iniciar.bat Relatorio.bat \
                 README.md CANIVETE.md "$d/"
           printf '%s\r\n' \
-            'Canivete Suiço Odistinto - versão portátil ${{ steps.versao.outputs.versao }}' \
+            'Canivete Suíço Odistinto - versão portátil ${{ steps.versao.outputs.versao }}' \
             '' \
             'Para abrir: dois cliques em Canivete.cmd e aceite o pedido de administrador.' \
             'Modo console (menus numerados): CaniveteConsole.cmd' \
